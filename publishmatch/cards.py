@@ -152,3 +152,20 @@ def save_card(kind, item_id, values):
                     [(item_id, ref_id) for ref_id in values[key]],
                 )
     return item_id
+
+
+def matching_publishers():
+    """Пакетная загрузка характеристик без отдельных запросов для каждой компании."""
+    db = get_db()
+    catalog = {}
+    for row in db.execute("SELECT id, name, is_demo, provides_funding FROM publishers ORDER BY id"):
+        catalog[row["id"]] = dict(row, experience={})
+    for key, (_, column) in LOOKUPS.items():
+        # Пустая таблица связей не подтверждает, что поддержка отсутствует.
+        for link in db.execute(f"SELECT * FROM publisher_{key}"):
+            publisher = catalog[link["publisher_id"]]
+            ref_id = link[column]
+            publisher.setdefault(key, set()).add(ref_id)
+            if key == "genres":
+                publisher["experience"][ref_id] = link["games_published"]
+    return list(catalog.values())

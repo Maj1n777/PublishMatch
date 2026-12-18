@@ -44,12 +44,12 @@
     {% if not project %}
     <fieldset class="panel block">
       <legend>Жанры и опыт издания</legend>
-      <p class="hint">Отметьте жанры и укажите, сколько игр каждого жанра выпустил издатель.</p>
+      <p class="hint">Отметьте жанры и укажите, сколько игр каждого жанра выпустил издатель. Если опыта нет, укажите 0.</p>
       <div class="choices">
         {% for k, text in refs.genres.items() %}
         <div class="experience">
           <label class="check"><input type="checkbox" name="genres" value="{{ k }}" {% if k in card.genres %}checked{% endif %}>{{ text }}</label>
-          <input type="number" min="0" step="1" name="games_{{ k }}" aria-label="Издано игр — {{ text }}" value="{{ card.get('games_' + k, 0) }}">
+          <input type="number" min="0" step="1" name="games_{{ k }}" aria-label="Издано игр — {{ text }}" value="{{ card.get('games_' + k, '') }}">
         </div>
         {% endfor %}
       </div>

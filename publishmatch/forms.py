@@ -1,6 +1,15 @@
 """Валидация полей до начала транзакции."""
 
 from .cards import WEIGHTS, relations
+from .matching import validate_weights
+
+
+def parse_weights(values):
+    if any(not v.isascii() or not v.isdecimal() or len(v) > 3 for v in values.values()):
+        raise ValueError("Для каждого из пяти весов укажите целое число от 0 до 100.")
+    weights = {key: int(v) for key, v in values.items()}
+    validate_weights(weights)
+    return weights
 
 
 def validate(form, kind, refs, editing):
@@ -32,17 +41,12 @@ def validate(form, kind, refs, editing):
                 errors.append(f"Выберите {label} из списка.")
 
         if editing and any("weight_" + key in form for key in WEIGHTS):
-            total = 0
-            for key in WEIGHTS:
-                field = "weight_" + key
-                value = form.get(field, "")
-                data[field] = value
-                if not value.isascii() or not value.isdecimal() or len(value) > 3 or int(value) > 100:
-                    errors.append(f"«{WEIGHTS[key]}» — укажите целое число от 0 до 100.")
-                else:
-                    total += int(value)
-            if total != 100:
-                errors.append("Сумма весов должна быть равна 100%.")
+            values = {key: form.get("weight_" + key, "") for key in WEIGHTS}
+            data.update({"weight_" + key: value for key, value in values.items()})
+            try:
+                parse_weights(values)
+            except ValueError as exc:
+                errors.append(str(exc))
 
     labels = {"genres": "Жанры", "platforms": "Платформы", "services": "Услуги",
               "stages": "Стадии разработки", "formats": "Форматы сотрудничества"}
@@ -57,7 +61,7 @@ def validate(form, kind, refs, editing):
     if not project:
         for genre, label in refs["genres"].items():
             field = "games_" + genre
-            value = form.get(field, "0")
+            value = form.get(field, "")
             data[field] = value
             if genre in data["genres"] and (
                 not value.isascii() or not value.isdecimal() or len(value) > 19

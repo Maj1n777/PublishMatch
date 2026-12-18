@@ -308,3 +308,82 @@ input:disabled { opacity: .38; }
   .weight input[type=number] { flex: 0 0 72px; }
   .properties dt { font-size: 13px; }
 }
+
+/* Подбор издателя */
+.match-game {
+  background-size: auto 100%;
+  background-position: right center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  margin-bottom: 26px;
+}
+.match-game > div {
+  padding: 21px 24px;
+  background: linear-gradient(90deg, var(--surface) 44%, #1a1c25f5 54%, #1a1c250a);
+}
+.choose-game label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 7px; }
+.choose-game select { width: min(390px, 55%); font-size: 17px; font-weight: 600; }
+.choose-game .link { color: #d3c7ff; margin-left: 5px; }
+.match-game .meta, .match-game p { color: #d3d5e0; font-size: 14px; margin-top: 12px; max-width: 77%; }
+.match-game p { margin-top: 7px; color: #b7bbcd; }
+.match-layout { display: grid; grid-template-columns: minmax(325px, 35%) minmax(0, 1fr); gap: 24px; }
+.match-layout .block, .method, .reasons, .ranking { padding: 21px; }
+.weights .hint { margin: 8px 0 17px; }
+.weights .weight { font-size: 14px; gap: 7px; margin-top: 14px; }
+.weights input[type=number] { flex: 0 0 67px; padding: 8px; }
+.weight-total { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--border); }
+.weights output { color: #69dfb8; font-weight: 650; }
+.weights .invalid, .weights output.invalid { color: #ffa4af; }
+.weights .btn { width: 100%; }
+.weights .btn:disabled { background: #373847; border-color: #494a59; color: #b8b9c9; cursor: not-allowed; }
+.weights .link { display: flex; margin-top: 15px; }
+.method, .reasons { margin-top: 18px; }
+.method p, .reason p { font-size: 14px; color: #b8bbcb; margin-top: 10px; }
+.match-layout summary { cursor: pointer; color: #c6b8ff; font-weight: 550; font-size: 14px; }
+.match-layout summary:hover { color: white; }
+.ranking-head { margin: 3px 0 15px; flex-wrap: wrap; }
+.ranking-head span { font-size: 14px; color: var(--muted); }
+.ranking + .ranking { margin-top: 13px; }
+.ranking .place { min-width: 16px; text-align: center; color: var(--muted); font-size: 16px; }
+.ranking .link, .reason .link { font-size: 16px; font-weight: 650; color: var(--light); }
+.ranking .link:hover, .reason .link:hover { color: var(--accent); }
+.match-results .demo { color: #c8c9da; display: inline-block; vertical-align: middle; }
+.total { font-size: 25px; letter-spacing: -.5px; color: #72e0bc; }
+.ranking details, .reason details { margin-top: 15px; }
+.criterion, .reason { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+.criterion .row { font-size: 14px; align-items: start; }
+.criterion strong { font-weight: 550; }
+.criterion .row > :last-child { flex: none; }
+.criterion .row span { color: #cdc0ff; font-variant-numeric: tabular-nums; }
+.criterion meter { display: block; width: 100%; height: 7px; margin: 8px 0 5px; background: #353646; border-radius: 6px; border: 0; }
+.criterion meter::-webkit-meter-bar { background: #353646; border: 0; height: 7px; }
+.criterion meter::-webkit-meter-optimum-value { background: #997dfb; border-radius: 6px; }
+.criterion meter::-moz-meter-bar { background: #997dfb; border-radius: 6px; }
+.reason p { margin-top: 5px; }
+.stale { background: #362e24; color: #ffce95; border-color: #624835; }
+@media (max-width: 1140px) {
+  .match-game > div { background: linear-gradient(90deg, var(--surface) 38%, #1a1c25db 70%, #1a1c2544); }
+  .match-layout { gap: 16px; }
+  .match-layout .block, .method, .reasons, .ranking { padding: 17px; }
+  .criterion .row:last-child { flex-wrap: wrap; gap: 0 8px; }
+}
+@media (max-width: 840px) {
+  .match-layout { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .match-game .meta, .match-game p { max-width: 100%; }
+  .match-game > div { background: linear-gradient(90deg, var(--surface), #1a1c25bd); padding: 17px; }
+  .weights .weight { margin-top: 8px; }
+}
+@media (max-width: 600px) {
+  .match-game { margin-bottom: 16px; }
+  .choose-game select { width: 100%; font-size: 15px; }
+  .choose-game .link { margin: 0; }
+  .match-game .meta { gap: 8px 14px; }
+  .ranking .logo { display: none; }
+  .ranking .identity { gap: 8px; }
+  .total { font-size: 21px; }
+  .ranking-head { gap: 6px; }
+  .ranking .link { font-size: 15px; }
+  .criterion .row:first-child { font-size: 13px; }
+  .match-results .demo { font-size: 11px; }
+}
+.choose-game button[hidden] { display: none; }

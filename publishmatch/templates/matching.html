@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "parts.html" import logo %}
+{% block title %}Подбор издателя{% endblock %}
+
+{% macro explanation(key, score, p, matches) %}
+  {% if score is none %}
+    Сведения не указаны в карточке
+  {% elif key == 'genre' %}
+    {{ current.genre }} — {{ 'поддерживается' if score else 'не поддерживается' }}
+  {% elif key == 'marketing' %}
+    {% if game.services %}
+      Совпало услуг — {{ matches|length }} из {{ game.services|length }}.
+      {% for sid in matches|sort %}{{ refs.services[sid|string] }}{{ ', ' if not loop.last }}{% endfor %}
+    {% else %}Дополнительные услуги не требуются{% endif %}
+  {% elif key == 'cooperation' %}
+    Формат «{{ refs.formats[game.preferred_format_id|string] }}» {{ 'доступен' if score else 'недоступен' }}
+  {% elif key == 'funding' %}
+    {{ 'Финансирование не требуется' if not game.needs_funding else 'Издатель предоставляет средства' if score else 'Издатель не финансирует проекты' }}
+  {% else %}
+    Издано игр в жанре «{{ current.genre }}» — {{ p.experience[game.genre_id] }}
+  {% endif %}
+{% endmacro %}
+
+{% macro score_details(row) %}
+  <div class="breakdown">
+    {% for key, label in labels.items() %}
+    {% set score = row.scores[key] %}
+    <div class="criterion">
+      <div class="row">
+        <strong>{{ label }}</strong>
+        <span>{{ (score|percent ~ ' / 100') if score is not none else 'Нет данных' }}</span>
+      </div>
+      {% if score is not none %}
+        <meter min="0" max="100" value="{{ score|float }}" aria-label="{{ label }}"></meter>
+      {% endif %}
+      <div class="row">
+        <small>{{ explanation(key, score, row.publisher, row.matched_services) }}</small>
+        <small>Вес {{ values[key] }}%{% if score is not none %} · +{{ row.parts[key]|percent }} п. п.{% endif %}</small>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro card_link(p) %}
+  <a class="link" href="{{ url_for('web.detail', section='publishers', item_id=p.id) }}">{{ p.name }} {{ icon('right') }}</a>
+  {{ demo(p) }}
+{% endmacro %}
+
+{% block content %}
+<div class="row page-head">
+  <h1>Подбор издателя</h1>
+</div>
+{% if not items %}
+  <div class="panel empty">Чтобы подобрать издателя, <a class="link" href="{{ url_for('web.editor', section='projects') }}">создайте проект</a>.</div>
+{% else %}
+<section class="panel match-game {{ 'garden' if game.genre_id % 2 == 0 else 'islands' }}">
+  <div>
+    <form method="get" class="choose-game">
+      <label for="game">Игровой проект</label>
+      <div class="actions">
+        <select name="project_id" id="game">
+          {% for item in items %}
+          <option value="{{ item.id }}" {% if item.id == game.id %}selected{% endif %}>{{ item.title }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn">Выбрать</button>
+        <a class="link" href="{{ url_for('web.detail', section='projects', item_id=game.id) }}">Карточка проекта {{ icon('arrow') }}</a>
+      </div>
+    </form>
+    <div class="meta">
+      <span>{{ icon('tag') }}{{ current.genre }}</span>
+      <span>{{ icon('screen') }}{{ current.platform }}</span>
+      <span>{{ icon('game') }}{{ current.stage }}</span>
+      <span>{{ icon('wallet') }}{{ 'Нужно финансирование' if game.needs_funding else 'Финансирование не требуется' }}</span>
+    </div>
+    <p>Формат — {{ refs.formats[game.preferred_format_id|string] }}.
+      Услуги — {% for sid in game.services|sort %}{{ refs.services[sid|string] }}{{ ', ' if not loop.last }}{% else %}не требуются{% endfor %}.</p>
+  </div>
+</section>
+<div class="match-layout">
+  <div>
+    <form class="panel block weights" method="get" id="weights">
+      <input type="hidden" name="project_id" value="{{ game.id }}">
+      <h2>Веса критериев</h2>
+      <p class="hint">Изменения действуют только для этого расчёта.</p>
+      {% for key, label in labels.items() %}
+      <label class="weight">{{ label }}
+        <input type="number" min="0" max="100" step="1" name="weight_{{ key }}" required value="{{ values[key] }}"> %
+      </label>
+      {% endfor %}
+      <div class="row weight-total">
+        <strong>Сумма весов</strong>
+        <output aria-live="polite">{{ 'Проверьте веса' if error else '100%' }}</output>
+      </div>
+      <p class="hint" id="weight-hint" aria-live="polite"></p>
+      <button class="btn primary">{{ icon('target') }}Рассчитать рейтинг</button>
+      <a class="link" href="{{ url_for('web.matching', project_id=game.id) }}">Вернуть веса проекта</a>
+    </form>
+    <details class="panel method">
+      <summary>Как устроен расчёт</summary>
+      <p>Сначала проверяем платформу и стадию разработки. Для прошедших проверку издателей умножаем балл каждого критерия на его вес и делим сумму на 100.</p>
+      <p>Жанр, формат и финансирование дают по 100 баллов за соответствие или 0 за несовпадение. За услуги начисляем процент совпадений. Если услуги или финансирование не нужны, критерий даёт 100 баллов.</p>
+      <p>В учебной шкале опыта 0 игр дают 0 баллов, одна игра — 50, две и более — 100. Неизвестный показатель препятствует расчёту при ненулевом весе.</p>
+      <p>Вклад указан в процентных пунктах. Сортируем по точной оценке, при равенстве — по возрастанию идентификатора.</p>
+    </details>
+  </div>
+
+  <div class="match-results">
+    {% if error %}
+    <div role="alert" class="alert error">{{ error }}</div>
+    {% else %}
+    <div class="row ranking-head">
+      <h2>Рейтинг издателей</h2>
+      <span>В рейтинге — {{ result.ranked|length }}</span>
+    </div>
+    <p class="alert stale" hidden>Веса изменены. Пересчитайте рейтинг, чтобы обновить результаты.</p>
+    {% for row in result.ranked %}
+    {% set p = row.publisher %}
+    <article class="panel ranking">
+      <div class="identity">
+        <strong class="place">{{ loop.index }}</strong>
+        {{ logo(p) }}
+        <div class="grow">{{ card_link(p) }}</div>
+        <strong class="total">{{ row.total|percent }}%</strong>
+      </div>
+      {% if row.missing %}
+        <small>Нет данных по критериям с весом 0% — {% for key in row.missing %}{{ labels[key] }}{{ ', ' if not loop.last }}{% endfor %}.</small>
+      {% endif %}
+      <details {% if loop.first %}open{% endif %}>
+        <summary>Оценки по критериям</summary>
+        {{ score_details(row) }}
+      </details>
+    </article>
+    {% else %}
+    <div class="panel empty">Нет издателей для рейтинга. Проверьте условия отбора и полноту карточек.</div>
+    {% endfor %}
+
+    {% set missing_labels = dict(labels, platforms='Поддерживаемые платформы', stages='Принимаемые стадии разработки') %}
+    {% for heading, group in [('Недостаточно данных',result.incomplete),('Исключены из подбора',result.excluded)] %}
+    {% if group %}
+    <section class="panel reasons">
+      <h3>{{ heading }} · {{ group|length }}</h3>
+      {% for row in group %}
+        <div class="reason">
+          {{ card_link(row.publisher) }}
+          {% if 'platforms' in row.rejected %}<p>Не поддерживает платформу «{{ current.platform }}».</p>{% endif %}
+          {% if 'stages' in row.rejected %}<p>Не принимает проекты на стадии «{{ current.stage }}».</p>{% endif %}
+          {% if row.missing %}
+            <p>Нет сведений по полям «{% for key in row.missing %}{{ missing_labels[key] }}{{ '», «' if not loop.last }}{% endfor %}».</p>
+          {% endif %}
+          {% if row.scores %}
+            <details><summary>Доступные оценки</summary>{{ score_details(row) }}</details>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% endfor %}
+    <p class="note">{{ icon('info') }}Карточки с отметкой «Демо» содержат вымышленные данные.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

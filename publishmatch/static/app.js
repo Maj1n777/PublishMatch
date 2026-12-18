@@ -31,3 +31,32 @@ document.querySelectorAll('.experience').forEach(row => {
   box.addEventListener('change', update);
   update();
 });
+
+const gameSelect = document.querySelector('#game');
+if (gameSelect) {
+  gameSelect.addEventListener('change', () => gameSelect.form.requestSubmit());
+  gameSelect.form.querySelector('button').hidden = true;
+}
+
+const weights = document.querySelector('#weights');
+if (weights) {
+  const inputs = [...weights.querySelectorAll('input[type=number]')];
+  const sum = weights.querySelector('output');
+  const hint = weights.querySelector('#weight-hint');
+  const stale = document.querySelector('.stale');
+
+  function updateWeights() {
+    const total = inputs.reduce((value, field) => value + field.valueAsNumber, 0);
+    const valid = inputs.every(field => field.validity.valid);
+    const ready = valid && total === 100;
+    sum.value = Number.isFinite(total) ? total + '%' : '—';
+    sum.classList.toggle('invalid', !ready);
+    hint.classList.toggle('invalid', !ready);
+    hint.textContent = !valid ? 'Укажите целые веса от 0 до 100.'
+      : total !== 100 ? 'Сумма весов должна быть равна 100%.' : '';
+    weights.querySelector('button').disabled = !ready;
+    if (stale) stale.hidden = inputs.every(field => field.value === field.defaultValue);
+  }
+  weights.addEventListener('input', updateWeights);
+  updateWeights();
+}

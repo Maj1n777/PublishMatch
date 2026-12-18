@@ -8,7 +8,8 @@ from flask import (
 
 from . import cards
 from .db import get_db
-from .forms import validate
+from .forms import parse_weights, validate
+from .matching import CRITERIA, match_publishers
 
 web = Blueprint("web", __name__)
 
@@ -51,6 +52,44 @@ def publishers():
     return render_template("publishers.html", section="publishers", refs=refs,
                            publishers=cards.publishers(query, genre, platform),
                            q=query, genre=genre, platform=platform)
+
+
+@web.app_template_filter("percent")
+def percent(value):
+    """Округление точной дроби только при выводе в интерфейс."""
+    return format(value, ".2f").replace(".", ",")
+
+
+@web.get("/matching")
+def matching():
+    items = cards.projects()
+    selected = request.args.get("project_id")
+    if selected is None and items:
+        selected = str(items[0]["id"])
+    current = next((p for p in items if str(p["id"]) == selected), None)
+    if selected is not None and current is None:
+        abort(404)
+    if current is None:
+        return render_template("matching.html", section="matching", items=items)
+
+    game = cards.read_card("project", current["id"])
+    game["services"] = set(map(int, game["services"]))
+    values = {key: game["weight_" + key] for key in CRITERIA}
+    result = error = None
+    if any(field.startswith("weight_") for field in request.args):
+        values = {key: request.args.get("weight_" + key, "") for key in CRITERIA}
+        try:
+            values = parse_weights(values)
+        except ValueError as exc:
+            error = str(exc)
+    if not error:
+        result = match_publishers(game, cards.matching_publishers(), values)
+
+    return render_template(
+        "matching.html", section="matching", items=items, game=game,
+        current=current, refs=cards.references(), labels=cards.WEIGHTS,
+        values=values, result=result, error=error,
+    ), 422 if error else 200
 
 
 # Конвертер ограничивает раздел двумя фиксированными именами.
