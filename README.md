@@ -5,7 +5,7 @@
 Учебная практика РТУ МИРЭА по теме «Издание и продвижение игр игровым издателем».
 Система предназначена для независимых разработчиков игр и небольших студий.
 
-## Возможности четвёртого этапа
+## Возможности PublishMatch
 
 - **Обзор** (`/`) показывает количество проектов, издателей и предложений,
   два последних проекта по убыванию идентификатора и три карточки из каталога.
@@ -29,7 +29,7 @@
 подтверждения на отдельной странице. Связанные данные сохраняются в общей
 транзакции. При ошибке изменения откатываются.
 
-Модуль Java запланирован на следующий этап.
+Автономный модуль Java 21 повторяет правила подбора издателей.
 
 ## Запуск в Windows PowerShell
 
@@ -88,7 +88,7 @@ py -3.13 -m venv .venv
 стандартный модуль `sqlite3`. Шаблон Jinja формирует HTML, оформление задано
 в CSS и SVG. JavaScript управляет мобильным меню, полями опыта издателя,
 проверкой весов и закрытием уведомлений. Отдельная объектно-ориентированная
-реализация подбора на Java 21 запланирована позже. Версии исходного кода
+реализация подбора на Java 21 находится в каталоге `java/`. Версии исходного кода
 отслеживаются в Git.
 
 ```text
@@ -116,6 +116,7 @@ PublishMatch/
 │   ├── test_offers.py       предложения и их сравнение
 │   ├── test_matching.py     алгоритм и страница подбора
 │   └── matching.tsv         общие примеры для Python и Java
+├── java/                    автономный модуль и сверка результатов
 ├── instance/                локальные данные, исключены из Git
 │   └── publishmatch.sqlite3
 ├── .venv/                   локальное окружение, исключено из Git
@@ -313,5 +314,106 @@ A — число прошедших фильтр, K — число вошедш�
   причины исключения и неизвестные признаки. `scores` идут в порядке
   критериев 1–5, `total` — точная оценка, `rank` — место от 1.
 - Тест `test_shared_tsv` читает этот файл и сверяет ожидаемые результаты
-  с Python. Для Java следует использовать ту же группировку и сравнивать
-  значения до округления.
+  с Python. `MatchingTest` проверяет те же сценарии в Java до округления.
+
+## Модуль Java 21
+
+Модуль запускается автономно и использует стандартную библиотеку JDK.
+Команды для Windows PowerShell выполняются из корня репозитория.
+
+```powershell
+$sources = Get-ChildItem -LiteralPath java/src,java/test -Recurse -Filter *.java
+javac --release 21 -encoding UTF-8 -Xlint:all -d java/out $sources.FullName
+java -cp java/out publishmatch.MatchingDemo
+java -cp java/out publishmatch.MatchingTest
+.\.venv\Scripts\python.exe -m java.check_parity
+```
+
+`MatchingDemo` выводит вымышленный проект, веса, баллы, рейтинг и причины
+исключения. Издатель с контрольными оценками получает **88,75%**.
+`MatchingTest` сверяет результаты с ожидаемыми значениями TSV и отдельно
+проверяет пустой каталог, порядок до округления и равенство оценок.
+`java.check_parity` запускает эту проверку, затем сравнивает вычисленные
+результаты Java с прямым вызовом `match_publishers` в Python. Сверяются
+точные дроби, оценки критериев, места, причины исключения, пропуски и
+отклонение недопустимых весов.
+
+### Сравнение реализаций
+
+| Свойство | Python | Java |
+|---|---|---|
+| Организация | Функции `matching.py` выполняют этапы расчёта. | `PublisherMatcher` выполняет фильтрацию и сортировку, вызывает реализации интерфейса `Criterion` и собирает результат. |
+| Данные | Словари и множества, неизвестные поля представлены `None`. | Записи `GameProject` и `Publisher` с защитными копиями коллекций. `null` в свойствах издателя означает неизвестное значение, пустое множество обозначает известное отсутствие поддержки. |
+| Ответственность | Функции принимают веса и проверяют их перед расчётом. | `Weights` проверяет диапазон и сумму при создании и вычисляет вклад балла. `Evaluation` хранит оценки, вклады, совпавшие услуги и причины. `MatchResult` хранит три группы результатов. |
+| Расширение | Новое правило оформляется функцией и добавляется в вычисление баллов. | Новое правило реализует `Criterion`. `BinaryCriterion` переиспользует преобразование совпадения в 0 или 100 для жанра, формата и финансирования. Добавление критерия также требует обновить модель весов и общий формат тестов. |
+| Тестируемость | Функции вызываются напрямую с тестовыми словарями. | Критерии и оркестрация вызываются с тестовыми объектами. Ожидаемые результаты обеих реализаций проверяются по общему TSV. |
+| Точность и результат | `Fraction` хранит точные оценки. | Неизменяемый `Rational` сокращает дробь на `BigInteger`. Сортировка сравнивает дроби точно. Консоль округляет до двух знаков по правилу ближайшего чётного при равенстве. |
+
+Для уже загруженных данных сложность одинакова в обеих реализациях.
+При средней константной стоимости поиска в множествах фильтрация занимает
+O(N), оценка O(A + Σ min(R, Pᵢ)), сортировка O(K log K). Обозначения
+приведены в разделе с математической моделью. Оценки предполагают числа
+обычного размера. Для больших чисел стоимость операций зависит от длины
+числителя и знаменателя.
+
+### UML-диаграмма Java-модуля
+
+```mermaid
+classDiagram
+    class GameProject
+    class Publisher
+    class Weights {
+        +percent(key) int
+        +contribution(key, score) Rational
+    }
+    class CriterionKey {
+        <<enumeration>>
+    }
+    class Rational {
+        +add(other) Rational
+        +multiply(other) Rational
+        +compareTo(other) int
+    }
+    class Criterion {
+        <<interface>>
+        +key() CriterionKey
+        +score(project, publisher) Rational
+    }
+    class BinaryCriterion {
+        <<abstract>>
+        #matches(project, publisher) Boolean
+    }
+    class GenreCriterion
+    class CooperationCriterion
+    class FundingCriterion
+    class MarketingCriterion
+    class ExperienceCriterion
+    class PublisherMatcher {
+        +match(project, publishers, weights) MatchResult
+    }
+    class Evaluation
+    class MatchResult
+    class MatchingDemo
+
+    Criterion <|.. BinaryCriterion
+    BinaryCriterion <|-- GenreCriterion
+    BinaryCriterion <|-- CooperationCriterion
+    BinaryCriterion <|-- FundingCriterion
+    Criterion <|.. MarketingCriterion
+    Criterion <|.. ExperienceCriterion
+    PublisherMatcher --> "5" Criterion
+    PublisherMatcher ..> MarketingCriterion : совпавшие услуги
+    PublisherMatcher ..> GameProject
+    PublisherMatcher ..> Publisher
+    PublisherMatcher ..> Weights
+    PublisherMatcher ..> MatchResult
+    Criterion ..> Rational
+    Criterion ..> CriterionKey
+    Weights --> CriterionKey
+    Weights ..> Rational
+    MatchResult --> "0..*" Evaluation
+    Evaluation --> Publisher
+    Evaluation --> Rational
+    Evaluation --> CriterionKey
+    MatchingDemo ..> PublisherMatcher
+```
