@@ -1,0 +1,13 @@
+.venv/
+instance/
+*.sqlite*
+*.db
+*.db-*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.class
+*.jar
+*.war
+out/
+target/
