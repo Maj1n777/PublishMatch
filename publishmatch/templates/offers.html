@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "parts.html" import logo %}
+{% block title %}Издательские предложения{% endblock %}
+{% block content %}
+<div class="row page-head">
+  <h1>Издательские предложения</h1>
+  <a class="btn primary" href="{{ url_for('web.offer_editor', project_id=project_id or none) }}">{{ icon('plus') }}Новое предложение</a>
+</div>
+<form method="get" class="offer-filter actions">
+  <label for="project-filter">Игровой проект</label>
+  <select id="project-filter" name="project_id">
+    <option value="">Все проекты</option>
+    {% for k, title in projects.items() %}
+    <option value="{{ k }}" {% if k == project_id %}selected{% endif %}>{{ title }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn">Показать</button>
+</form>
+{% if items %}
+<form id="offer-selection" action="{{ url_for('web.compare_offers') }}" method="get">
+  <input type="hidden" name="project_id" value="{{ project_id }}">
+  <div class="panel offer-list">
+    <div class="offer-row offer-labels" aria-hidden="true">
+      <span></span><span>Издатель и проект</span><span>Финансирование</span><span>Доля студии</span><span>Срок</span><span></span>
+    </div>
+    {% for o in items %}
+    <div class="offer-row selectable">
+      <label class="offer-tick">
+        <input type="checkbox" name="offer_id" value="{{ o.id }}" data-project="{{ o.project_id }}"
+               aria-label="Сравнить предложение №{{ o.id }} от издателя {{ o.publisher_name }}"
+               {% if o.id|string in selected %}checked{% endif %}>
+      </label>
+      <a class="identity" href="{{ url_for('web.offer_detail', item_id=o.id) }}">
+        {{ logo(dict(id=o.publisher_id, is_demo=o.publisher_demo, name=o.publisher_name)) }}
+        <div class="grow">
+          <strong>{{ o.publisher_name }}</strong> {{ demo(o) }}
+          <small>№{{ o.id }} · {{ o.project_title }}</small>
+        </div>
+      </a>
+      <span class="offer-number"><small>Финансирование</small>{{ o.funding or 'Не указано' }}</span>
+      <span class="offer-number"><small>Доля студии</small>{{ o.share or 'Не указано' }}</span>
+      <span class="offer-number"><small>Срок</small>{{ o.duration or 'Не указано' }}</span>
+      <a class="open-offer" href="{{ url_for('web.offer_detail', item_id=o.id) }}" aria-label="Открыть предложение №{{ o.id }}">{{ icon('right') }}</a>
+    </div>
+    {% endfor %}
+    <div class="row selection-bar">
+      <div>
+        <strong id="selection-total" aria-live="polite">Сравнение условий</strong>
+        <small id="selection-guide">Выберите от 2 до 4 предложений одного проекта.</small>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn clear-offers" hidden>Снять выбор</button>
+        <button class="btn primary" type="submit">{{ icon('compare') }}Сравнить</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% if items|selectattr('is_demo')|list %}
+<p class="note">{{ icon('info') }}Предложения с отметкой «Демо» вымышлены.</p>
+{% endif %}
+{% else %}
+<div class="panel empty">{{ 'Для этого проекта пока нет предложений.' if project_id else 'Пока нет издательских предложений.' }}</div>
+{% endif %}
+{% endblock %}

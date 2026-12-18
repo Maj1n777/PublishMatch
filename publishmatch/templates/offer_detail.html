@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Предложение №{{ offer.id }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('web.offers', project_id=offer.project_id) }}">{{ icon('back') }}Предложения проекта</a>
+<div class="row page-head">
+  <h1>Предложение №{{ offer.id }}</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('web.offer_editor', item_id=offer.id) }}">{{ icon('edit') }}Редактировать</a>
+    <a class="btn danger" href="{{ url_for('web.offer_delete', item_id=offer.id) }}">{{ icon('trash') }}Удалить</a>
+  </div>
+</div>
+<section class="panel block">
+  <h2>{{ offer.publisher_name }} {{ demo(offer) }}</h2>
+  {% if offer.is_demo %}<p class="note">{{ icon('info') }}Вымышленное демонстрационное предложение</p>{% endif %}
+  <div class="actions offer-links">
+    <a class="link" href="{{ url_for('web.detail', section='projects', item_id=offer.project_id) }}">{{ icon('game') }}{{ offer.project_title }}</a>
+    <a class="link" href="{{ url_for('web.detail', section='publishers', item_id=offer.publisher_id) }}">{{ icon('building') }}Карточка издателя</a>
+  </div>
+  <dl class="properties offer-properties">
+    {% for key, label in terms %}
+    <div><dt>{{ label }}</dt><dd>{{ offer[key] or 'Не указано' }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+<div class="actions offer-links">
+  <a class="btn primary" href="{{ url_for('web.offers', project_id=offer.project_id, offer_id=offer.id) }}">{{ icon('compare') }}Выбрать для сравнения</a>
+</div>
+{% endblock %}

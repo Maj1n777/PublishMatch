@@ -4,7 +4,7 @@ import click
 from flask import current_app, g
 from flask.cli import with_appcontext
 
-from .seed import seed_demo
+from .seed import seed_demo, seed_offers
 
 
 def get_db():
@@ -32,6 +32,7 @@ def init_db():
         # executescript начинает транзакцию только при явном BEGIN внутри скрипта.
         db.executescript("BEGIN IMMEDIATE;\n" + schema)
         seed_demo(db)
+        seed_offers(db)
 
 
 @click.command("init-db")

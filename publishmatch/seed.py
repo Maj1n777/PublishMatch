@@ -110,3 +110,45 @@ def seed_demo(db):
         "Сад из шестерёнок", "Игрок собирает механизмы для полива необычного сада.",
         puzzle, mobile, beta, False, service, [qa, marketing],
     )
+
+
+# В таблице offers нет поля is_demo. Метка остаётся с примером при редактировании.
+DEMO_OFFER_PREFIX = "[Демо · вымышленное предложение]\n"
+
+
+def seed_offers(db):
+    """Однократно добавить предложения только к исходным вымышленным карточкам."""
+    if db.execute("SELECT 1 FROM seed_history WHERE name = 'offers-v1'").fetchone():
+        return
+    project = db.execute(
+        "SELECT id FROM projects WHERE is_demo = 1 AND title = ? ORDER BY id LIMIT 1",
+        ("Почта туманных островов",),
+    ).fetchone()
+    if project is None:
+        return
+
+    examples = [
+        ("Лисья Орбита", 2500000, "USD", 75, "Права на игру остаются у студии.",
+         "Участие в двух онлайн-фестивалях и рассылка ключей авторам обзоров.",
+         18, ""),
+        ("Перо Грифона", 180000000, "RUB", 70,
+         "Права остаются у разработчика. Издатель получает исключительную лицензию на ПК.",
+         "Локализация на три языка, работа с прессой и подготовка страницы игры.",
+         24, "Возврат аванса из выручки до распределения дохода."),
+        ("Маяк Семи Морей", 240000000, "RUB", 65,
+         "Студия сохраняет права на игру и продолжения.",
+         "Два трейлера, рекламная кампания и продвижение в течение полугода после релиза.",
+         36, "Выплата финансирования по этапам разработки."),
+    ]
+    for name, amount, code, share, ip, marketing, months, extra in examples:
+        publisher = db.execute(
+            "SELECT id FROM publishers WHERE is_demo = 1 AND name = ?", (name,)
+        ).fetchone()
+        if publisher is not None:
+            db.execute("""
+                INSERT INTO offers (project_id, publisher_id, funding_minor_units, currency,
+                    developer_share_percent, ip_terms, marketing_commitments,
+                    duration_months, additional_terms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (project[0], publisher[0], amount, code, share, ip, marketing, months,
+                  DEMO_OFFER_PREFIX + extra))
+    db.execute("INSERT INTO seed_history (name) VALUES ('offers-v1')")

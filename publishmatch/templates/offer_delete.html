@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Удаление предложения{% endblock %}
+{% block content %}
+<section class="panel block narrow">
+  <h1>Удалить предложение №{{ offer.id }}?</h1>
+  <p>{{ offer.publisher_name }} · {{ offer.project_title }} {{ demo(offer) }}</p>
+  <p>Проект и издатель сохранятся. Отменить удаление предложения нельзя.</p>
+  <form method="post" class="actions">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <a class="btn" href="{{ url_for('web.offer_detail', item_id=offer.id) }}">Отмена</a>
+    <button class="btn destructive" name="confirm" value="1">Да, удалить</button>
+  </form>
+</section>
+{% endblock %}

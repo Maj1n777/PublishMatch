@@ -4,6 +4,10 @@
 <section class="panel block narrow">
   <h1>Ошибка {{ code }}</h1>
   <p>{{ message }}</p>
-  <a class="link" href="{{ url_for('web.index') }}">{{ icon('back') }}На главную</a>
+  {% if section == 'offers' %}
+    <a class="link" href="{{ url_for('web.offers') }}">{{ icon('back') }}К предложениям</a>
+  {% else %}
+    <a class="link" href="{{ url_for('web.index') }}">{{ icon('back') }}На главную</a>
+  {% endif %}
 </section>
 {% endblock %}

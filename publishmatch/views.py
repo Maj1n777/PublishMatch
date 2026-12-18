@@ -6,7 +6,7 @@ from flask import (
     session, url_for,
 )
 
-from . import cards
+from . import cards, offers as proposals
 from .db import get_db
 from .forms import parse_weights, validate
 from .matching import CRITERIA, match_publishers
@@ -90,6 +90,76 @@ def matching():
         current=current, refs=cards.references(), labels=cards.WEIGHTS,
         values=values, result=result, error=error,
     ), 422 if error else 200
+
+
+@web.get("/offers")
+def offers():
+    projects, _ = proposals.references()
+    project_id = request.args.get("project_id", "")
+    if project_id and project_id not in projects:
+        abort(400)
+    items = proposals.listing(project_id)
+    selected = request.args.getlist("offer_id")
+    return render_template("offers.html", section="offers", items=items, projects=projects,
+                           project_id=project_id, selected=selected)
+
+
+@web.get("/offers/compare")
+def compare_offers():
+    project_id = request.args.get("project_id", "")
+    try:
+        selected = proposals.compare(request.args.getlist("offer_id"), project_id)
+    except ValueError as exc:
+        return render_template("error.html", section="offers", message=str(exc), code=400), 400
+    return render_template("offer_comparison.html", section="offers", items=selected,
+                           terms=proposals.TERMS)
+
+
+@web.get("/offers/<int:item_id>")
+def offer_detail(item_id):
+    return render_template("offer_detail.html", section="offers", offer=proposals.read(item_id),
+                           terms=proposals.TERMS)
+
+
+@web.route("/offers/new", methods=["GET", "POST"])
+@web.route("/offers/<int:item_id>/edit", methods=["GET", "POST"])
+def offer_editor(item_id=None):
+    original = proposals.read(item_id) if item_id is not None else None
+    projects, publishers = proposals.references()
+    values = original or {
+        "project_id": request.args.get("project_id", ""),
+        "publisher_id": request.args.get("publisher_id", ""),
+        "currency": "RUB",
+    }
+    errors = []
+    if request.method == "POST":
+        values, errors = proposals.validate(request.form, projects, publishers)
+        if not errors:
+            try:
+                saved = proposals.save(values, original)
+            except sqlite3.IntegrityError:
+                errors.append("Не удалось сохранить предложение. Проверьте проект и издателя.")
+            else:
+                flash("Предложение сохранено." if original else "Предложение добавлено.")
+                return redirect(url_for("web.offer_detail", item_id=saved))
+    return render_template("offer_editor.html", section="offers", original=original,
+                           values=values, errors=errors, projects=projects, publishers=publishers,
+                           currencies=proposals.CURRENCIES), 422 if errors else 200
+
+
+@web.route("/offers/<int:item_id>/delete", methods=["GET", "POST"])
+def offer_delete(item_id):
+    offer = proposals.read(item_id)
+    if request.method == "POST":
+        if request.form.get("confirm") != "1":
+            abort(400)
+        db = get_db()
+        with db:
+            if not db.execute("DELETE FROM offers WHERE id = ?", (item_id,)).rowcount:
+                abort(404)
+        flash("Предложение удалено.")
+        return redirect(url_for("web.offers", project_id=offer["project_id"]))
+    return render_template("offer_delete.html", section="offers", offer=offer)
 
 
 # Конвертер ограничивает раздел двумя фиксированными именами.

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "parts.html" import logo %}
+{% block title %}Сравнение предложений{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('web.offers', project_id=items[0].project_id, offer_id=items|map(attribute='id')|list) }}">{{ icon('back') }}Изменить выбор</a>
+<div class="row page-head"><h1>Сравнение предложений</h1></div>
+<div class="offer-links actions">
+  <a class="link" href="{{ url_for('web.detail', section='projects', item_id=items[0].project_id) }}">{{ icon('game') }}{{ items[0].project_title }}</a>
+</div>
+{% if items|map(attribute='currency')|unique|list|length > 1 %}
+<p class="note">{{ icon('info') }}Финансирование указано в разных валютах. Суммы показаны без конвертации.</p>
+{% endif %}
+<div class="row table-scroll" hidden>
+  <span>Предложений — {{ items|length }}</span>
+  <div class="actions">
+    <button class="btn" type="button" aria-controls="comparison" aria-label="Прокрутить влево">{{ icon('back') }}</button>
+    <button class="btn" type="button" aria-controls="comparison" aria-label="Прокрутить вправо">{{ icon('arrow') }}</button>
+  </div>
+</div>
+<div class="panel comparison" id="comparison" tabindex="0" role="region" aria-label="Сравнение условий, прокрутка по горизонтали">
+  <table class="cols-{{ items|length }}" aria-label="Условия предложений">
+    <thead>
+      <tr>
+        <th scope="col">Условия</th>
+        {% for o in items %}
+        <th scope="col">
+          {{ logo(dict(id=o.publisher_id, is_demo=o.publisher_demo, name=o.publisher_name)) }}
+          <a class="link" href="{{ url_for('web.offer_detail', item_id=o.id) }}">{{ o.publisher_name }} {{ icon('right') }}</a>
+          <small>№{{ o.id }} {{ demo(o) }}</small>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for key, label in terms %}
+      <tr>
+        <th scope="row">{{ label }}</th>
+        {% for o in items %}
+        <td class="{{ 'measure' if key in ['funding','share','duration'] }}">{% if o[key] %}{{ o[key] }}{% else %}<span class="unspecified">Не указано</span>{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if items|selectattr('is_demo')|list %}<p class="note">{{ icon('info') }}Предложения с отметкой «Демо» вымышлены.</p>{% endif %}
+{% endblock %}

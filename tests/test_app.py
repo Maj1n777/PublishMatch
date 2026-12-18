@@ -79,7 +79,7 @@ class PublishMatchTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
         for label in ["PublishMatch", "Flask запущен", "SQLite подключена", "вымышлены",
-                      "<dd>2</dd>", "<dd>6</dd>", "<dd>0</dd>"]:
+                      "<dd>2</dd>", "<dd>6</dd>", "<dd>3</dd>"]:
             self.assertIn(label, html)
 
         with self.app.app_context():
@@ -93,4 +93,4 @@ class PublishMatchTests(unittest.TestCase):
                 """)
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute("UPDATE offers SET developer_share_percent = 101")
-        self.assertIn("<dd>1</dd>", client.get("/").get_data(as_text=True))
+        self.assertIn("<dd>4</dd>", client.get("/").get_data(as_text=True))

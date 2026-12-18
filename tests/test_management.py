@@ -164,7 +164,7 @@ class ManagementTests(unittest.TestCase):
 
     def test_confirmation_and_csrf(self):
         before = self.snapshot()
-        for url in ("/projects/1/delete", "/publishers/1/delete"):
+        for url in ("/projects/1/delete", "/publishers/2/delete"):
             self.assertIn("Да, удалить", self.client.get(url).get_data(as_text=True))
             self.post(url, {}, 400)
             self.assertEqual(self.client.post(url, data={"confirm": "1"}).status_code, 400)
@@ -182,7 +182,7 @@ class ManagementTests(unittest.TestCase):
         html = self.post("/publishers/1/delete", {"confirm": "1"}, 409)
         self.assertIn("Удаление недоступно", html)
         self.assertTrue(self.rows("SELECT id FROM publishers WHERE id=1"))
-        self.assertIn("предложения (1)", self.client.get("/projects/1/delete").get_data(as_text=True))
+        self.assertIn("предложения (4)", self.client.get("/projects/1/delete").get_data(as_text=True))
         self.post("/projects/1/delete", {"confirm": "1"})
         self.assertFalse(self.rows("SELECT * FROM offers"))
         self.assertFalse(self.rows("PRAGMA foreign_key_check"))

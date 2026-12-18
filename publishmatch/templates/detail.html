@@ -8,6 +8,8 @@
   <div class="identity">{% if not project %}{{ logo(card) }}{% endif %}<h1>{{ name }}</h1></div>
   <div class="actions">
     {% if project %}<a class="btn primary" href="{{ url_for('web.matching', project_id=card.id) }}">{{ icon('target') }}Подобрать издателя</a>{% endif %}
+    <a class="btn {{ 'primary' if not project }}" href="{{ url_for('web.offer_editor', project_id=card.id) if project else url_for('web.offer_editor', publisher_id=card.id) }}">{{ icon('plus') }}Новое предложение</a>
+    {% if project %}<a class="btn" href="{{ url_for('web.offers', project_id=card.id) }}">{{ icon('file') }}Предложения</a>{% endif %}
     <a class="btn" href="{{ url_for('web.editor', section=section, item_id=card.id) }}">{{ icon('edit') }}Редактировать</a>
     <a class="btn danger" href="{{ url_for('web.delete', section=section, item_id=card.id) }}">{{ icon('trash') }}Удалить</a>
   </div>

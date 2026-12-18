@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set heading = 'Редактирование предложения' if original else 'Новое предложение' %}
+{% set cancel = url_for('web.offer_detail', item_id=original.id) if original else url_for('web.offers') %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="editor">
+  <a class="back" href="{{ cancel }}">{{ icon('back') }}{{ 'К предложению' if original else 'Издательские предложения' }}</a>
+  <div class="page-head"><h1>{{ heading }}</h1></div>
+  {% if original and original.is_demo %}<p class="note">{{ icon('info') }}Вымышленное демонстрационное предложение</p>{% endif %}
+  {% if errors %}<div class="alert error" role="alert">{% for msg in errors %}<div>{{ msg }}</div>{% endfor %}</div>{% endif %}
+  {% if not projects or not publishers %}
+    <div class="panel block">
+      {% if not projects %}<p>Сначала <a class="link" href="{{ url_for('web.editor', section='projects') }}">создайте проект</a>.</p>{% endif %}
+      {% if not publishers %}<p>Сначала <a class="link" href="{{ url_for('web.editor', section='publishers') }}">добавьте издателя</a>.</p>{% endif %}
+    </div>
+  {% else %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <div class="panel block fields">
+      {% for key, label, options in [('project_id','Игровой проект',projects), ('publisher_id','Издатель',publishers)] %}
+      <label>{{ label }}
+        <select name="{{ key }}" required>
+          <option value="">Выберите из списка</option>
+          {% for k, name in options.items() %}
+            <option value="{{ k }}" {% if values[key]|string == k %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endfor %}
+      <label>Размер финансирования
+        <input name="amount" inputmode="decimal" maxlength="24" placeholder="Например, 1500000,50" value="{{ values.amount }}" required>
+      </label>
+      <label>Валюта
+        <input name="currency" list="currencies" pattern="[A-Za-z]{3}" maxlength="3" placeholder="RUB" value="{{ values.currency }}" required>
+        <datalist id="currencies">{% for code in currencies %}<option value="{{ code }}"></option>{% endfor %}</datalist>
+      </label>
+      <label>Доля дохода разработчика, %
+        <input name="developer_share_percent" inputmode="decimal" maxlength="20" placeholder="От 0 до 100" value="{{ values.developer_share_percent }}" required>
+      </label>
+      <label>Срок сотрудничества, мес.
+        <input type="number" min="1" step="1" name="duration_months" value="{{ values.duration_months }}" required>
+      </label>
+    </div>
+    <div class="panel block fields">
+      {% for key, label in [('ip_terms','Права на интеллектуальную собственность'),('marketing_commitments','Маркетинговые обязательства'),('additional_terms','Дополнительные условия (необязательно)')] %}
+        <label class="wide">{{ label }}
+          <textarea name="{{ key }}" maxlength="5000" rows="3" {% if key != 'additional_terms' %}required{% endif %}>{{ values[key] }}</textarea>
+        </label>
+      {% endfor %}
+    </div>
+    <div class="actions">
+      <button class="btn primary">{{ 'Сохранить изменения' if original else 'Создать предложение' }}</button>
+      <a class="btn" href="{{ cancel }}">Отмена</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

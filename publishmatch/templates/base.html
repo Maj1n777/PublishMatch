@@ -15,7 +15,7 @@
   <aside id="sidebar">
     {{ brand() }}
     <nav aria-label="Основное меню">
-      {% for key, label, symbol in [('overview','Обзор','overview'), ('projects','Мои проекты','folder'), ('publishers','Каталог издателей','building'), ('matching','Подбор издателя','target')] %}
+      {% for key, label, symbol in [('overview','Обзор','overview'), ('projects','Мои проекты','folder'), ('publishers','Каталог издателей','building'), ('matching','Подбор издателя','target'), ('offers','Издательские предложения','file')] %}
       <a href="{{ url_for('web.index' if key == 'overview' else 'web.' + key) }}" {% if section == key %}aria-current="page"{% endif %}>{{ icon(symbol) }}{{ label }}</a>
       {% endfor %}
     </nav>
