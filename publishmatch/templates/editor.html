@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% set project = section == 'projects' %}
+{% set editing = card.id is defined %}
+{% set heading = ('Редактирование проекта' if project else 'Редактирование издателя') if editing else ('Новый проект' if project else 'Новый издатель') %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+{% set cancel = url_for('web.detail', section=section, item_id=card.id) if editing else url_for('web.' + section) %}
+<div class="editor">
+  <a class="back" href="{{ cancel }}">{{ icon('back') }}{{ 'К карточке' if editing else section_label }}</a>
+  <div class="page-head"><h1>{{ heading }}</h1></div>
+  {% if card.is_demo %}<p class="note">{{ icon('info') }}{{ 'Вымышленный проект' if project else 'Вымышленный издатель' }} · Демонстрационные данные</p>{% endif %}
+  {% if errors %}
+  <div class="alert error" role="alert">{% for error in errors %}<div>{{ error }}</div>{% endfor %}</div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <div class="panel block fields">
+      {% set name = 'title' if project else 'name' %}
+      <label class="wide">Название {{ 'проекта' if project else 'компании' }}
+        <input required maxlength="160" name="{{ name }}" value="{{ card.get(name, '') }}">
+      </label>
+      <label class="wide">Описание
+        <textarea required rows="4" name="description" maxlength="5000">{{ card.get('description','') }}</textarea>
+      </label>
+      {% if project %}
+        {% for field, key, label in [('genre_id','genres','Жанр'),('platform_id','platforms','Целевая платформа'),('stage_id','stages','Стадия разработки'),('preferred_format_id','formats','Предпочтительный формат сотрудничества')] %}
+        <label>{{ label }}
+          <select name="{{ field }}" required>
+            <option value="">Выберите из списка</option>
+            {% for k, text in refs[key].items() %}
+            <option value="{{ k }}" {% if card[field]|string == k %}selected{% endif %}>{{ text }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+      {% endif %}
+      {% set funds = 'needs_funding' if project else 'provides_funding' %}
+      <label class="check wide">
+        <input type="checkbox" name="{{ funds }}" value="1" {% if card[funds]|string == '1' %}checked{% endif %}>
+        {{ 'Проекту требуется финансирование' if project else 'Издатель предоставляет финансирование' }}
+      </label>
+    </div>
+
+    {% if not project %}
+    <fieldset class="panel block">
+      <legend>Жанры и опыт издания</legend>
+      <p class="hint">Отметьте жанры и укажите, сколько игр каждого жанра выпустил издатель.</p>
+      <div class="choices">
+        {% for k, text in refs.genres.items() %}
+        <div class="experience">
+          <label class="check"><input type="checkbox" name="genres" value="{{ k }}" {% if k in card.genres %}checked{% endif %}>{{ text }}</label>
+          <input type="number" min="0" step="1" name="games_{{ k }}" aria-label="Издано игр — {{ text }}" value="{{ card.get('games_' + k, 0) }}">
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+
+    {% for key, label in [('platforms','Платформы'),('stages','Принимаемые стадии разработки'),('formats','Форматы сотрудничества'),('services','Требуемые услуги' if project else 'Предоставляемые услуги')] %}
+    {% if not project or key == 'services' %}
+    <fieldset class="panel block">
+      <legend>{{ label }}</legend>
+      <p class="hint">{{ 'Можно оставить без выбора.' if key == 'services' else 'Выберите один или несколько вариантов.' }}</p>
+      <div class="choices">
+      {% for k, text in refs[key].items() %}
+        <label class="check"><input type="checkbox" name="{{ key }}" value="{{ k }}" {% if k in card[key] %}checked{% endif %}>{{ text }}</label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+    {% endfor %}
+
+    {% if project and editing %}
+    <fieldset class="panel block">
+      <legend>Веса критериев</legend>
+      <p class="hint">Укажите целые проценты. Сумма всех весов должна быть равна 100%.</p>
+      {% for key, label in weights.items() %}
+      <label class="weight">{{ label }}
+        <input type="number" name="weight_{{ key }}" min="0" max="100" required value="{{ card['weight_' + key] }}"> %
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% elif project %}
+    <p class="note">{{ icon('info') }}При создании каждый из пяти критериев получит вес 20%.</p>
+    {% endif %}
+    <div class="actions">
+      <button class="btn primary">{{ 'Сохранить изменения' if editing else 'Создать проект' if project else 'Добавить издателя' }}</button>
+      <a class="btn" href="{{ cancel }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

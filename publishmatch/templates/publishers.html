@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "parts.html" import publisher_cards %}
+{% block content %}
+<div class="row page-head">
+  <h1>Каталог издателей</h1>
+  <a class="btn primary" href="{{ url_for('web.editor', section=section) }}">{{ icon('plus') }}Добавить издателя</a>
+</div>
+<form class="filters" method="get">
+  <label class="search">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" aria-label="Поиск по названию" placeholder="Поиск по названию"></label>
+  {% for name, options, current, label in [('genre',refs.genres,genre,'Все жанры'), ('platform',refs.platforms,platform,'Все платформы')] %}
+  <select name="{{ name }}" aria-label="{{ label }}">
+    <option value="">{{ label }}</option>
+    {% for key, text in options.items() %}<option value="{{ key }}" {% if current == key %}selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  {% endfor %}
+  <button class="btn">Найти</button>
+</form>
+<div class="row results">Найдено издателей — {{ publishers|length }}
+  {% if q or genre or platform %}<a class="link" href="{{ url_for('web.publishers') }}">Сбросить фильтры {{ icon('close') }}</a>{% endif %}
+</div>
+{{ publisher_cards(publishers) }}
+{% endblock %}

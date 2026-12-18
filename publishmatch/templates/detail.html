@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "parts.html" import logo %}
+{% set name = card.title or card.name %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('web.' + section) }}">{{ icon('back') }}{{ section_label }}</a>
+<div class="row page-head">
+  <div class="identity">{% if not project %}{{ logo(card) }}{% endif %}<h1>{{ name }}</h1></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('web.editor', section=section, item_id=card.id) }}">{{ icon('edit') }}Редактировать</a>
+    <a class="btn danger" href="{{ url_for('web.delete', section=section, item_id=card.id) }}">{{ icon('trash') }}Удалить</a>
+  </div>
+</div>
+{% if card.is_demo %}<p class="note">{{ icon('info') }}{{ 'Вымышленный проект' if project else 'Вымышленный издатель' }} · Демонстрационные данные</p>{% endif %}
+<div class="details">
+  <section class="panel block">
+    <h2>Описание</h2>
+    <p class="description">{{ card.description }}</p>
+    <dl class="properties">
+      {% if project %}
+        {% for label, key, value in [('Жанр','genres',card.genre_id),('Платформа','platforms',card.platform_id),('Стадия разработки','stages',card.stage_id),('Формат сотрудничества','formats',card.preferred_format_id)] %}
+        <div><dt>{{ label }}</dt><dd>{{ refs[key][value|string] }}</dd></div>
+        {% endfor %}
+      {% else %}
+        {% for label, key in [('Специализация','genres'),('Платформы','platforms'),('Стадии разработки','stages'),('Форматы сотрудничества','formats')] %}
+        <div><dt>{{ label }}</dt><dd>{% for k in card[key] %}{{ refs[key][k] }}{{ ', ' if not loop.last }}{% else %}—{% endfor %}</dd></div>
+        {% endfor %}
+      {% endif %}
+      <div><dt>Финансирование</dt><dd>{{ ('Требуется' if card.needs_funding else 'Не требуется') if project else ('Предоставляется' if card.provides_funding else 'Не предоставляется') }}</dd></div>
+      <div><dt>{{ 'Требуемые' if project else 'Предоставляемые' }} услуги</dt>
+        <dd>{% for k in card.services %}{{ refs.services[k] }}{{ ', ' if not loop.last }}{% else %}Не указаны{% endfor %}</dd>
+      </div>
+    </dl>
+  </section>
+  <section class="panel block">
+    <h2>{{ 'Веса критериев' if project else 'Опыт издания' }}</h2>
+    <table>
+      <thead><tr><th>{{ 'Критерий' if project else 'Жанр' }}</th><th>{{ 'Вес' if project else 'Издано игр' }}</th></tr></thead>
+      <tbody>
+        {% if project %}
+        {% for key, label in weights.items() %}<tr><td>{{ label }}</td><td>{{ card['weight_' + key] }}%</td></tr>{% endfor %}
+        {% else %}
+        {% for key in card.genres %}<tr><td>{{ refs.genres[key] }}</td><td>{{ card['games_' + key] }}</td></tr>{% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

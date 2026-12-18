@@ -1,0 +1,35 @@
+{% from "parts.html" import icon, brand, demo %}
+{% set project = section == 'projects' %}
+{% set section_label = 'Мои проекты' if project else 'Каталог издателей' %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ section_label }}{% endblock %} · PublishMatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header class="mobile row">{{ brand() }}<button type="button" class="square" id="toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Меню">{{ icon('menu') }}</button></header>
+  <aside id="sidebar">
+    {{ brand() }}
+    <nav aria-label="Основное меню">
+      {% for key, label, symbol in [('overview','Обзор','overview'), ('projects','Мои проекты','folder'), ('publishers','Каталог издателей','building')] %}
+      <a href="{{ url_for('web.index' if key == 'overview' else 'web.' + key) }}" {% if section == key %}aria-current="page"{% endif %}>{{ icon(symbol) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% if not code %}
+    <div class="system" title="Flask запущен · SQLite подключена"><i></i>Система работает</div>
+    {% endif %}
+  </aside>
+  <main>
+    {% for message in get_flashed_messages() %}
+    <div class="alert success" role="status">{{ icon('check') }}{{ message }}
+      <button class="square dismiss" type="button" aria-label="Закрыть">{{ icon('close') }}</button>
+    </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

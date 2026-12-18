@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "parts.html" import project_cards %}
+{% block content %}
+<div class="row page-head">
+  <h1>Мои проекты</h1>
+  <a class="btn primary" href="{{ url_for('web.editor', section=section) }}">{{ icon('plus') }}Новый проект</a>
+</div>
+{{ project_cards(projects) }}
+{% endblock %}

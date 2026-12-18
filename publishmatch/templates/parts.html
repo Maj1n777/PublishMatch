@@ -1,0 +1,98 @@
+{% macro icon(name) -%}
+{% set paths = {
+'overview':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+'folder':'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18',
+'game':'M8 6h8q4 0 5 5l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-5 5-5Z M6 11h4m-2-2v4m7-1h.2M18 10h.2',
+'building':'M2 21h20M4 21V4q0-1 1-1h9v18m0-12h6v12M8 7h2m-2 4h2m-2 4h2m7-2h.1M17 17h.1',
+'file':'M13 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V9zm0 0v7h7M8 13h8m-8 4h5',
+'plus':'M5 12h14M12 5v14', 'arrow':'M4 12h16m-6-6 6 6-6 6',
+'back':'M20 12H4m6-6-6 6 6 6','right':'m9 6 6 6-6 6','close':'M6 6l12 12M6 18 18 6',
+'menu':'M3 6h18M3 12h18M3 18h18','search':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+'edit':'M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z M14 6l4 4',
+'trash':'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
+'tag':'M3 3h8l10 10-8 8L3 11zM8 8h.2',
+'screen':'M3 4h18v13H3z M8 21h8m-4-4v4',
+'phone':'M7 2h10q1 0 1 1v18q0 1-1 1H7q-1 0-1-1V3q0-1 1-1M11 18h2',
+'info':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.4',
+'check':'m4 12 5 5L20 6',
+'wallet':'M21 8H5a2 2 0 0 1 0-4h13v4M3 6v12q0 2 2 2h16V8m0 4h-5v4h5',
+'cube':'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5m-9 5v10',
+'beacon':'M7 21l2-11h6l2 11M8 10h8V6l-4-3-4 3z M9 15h7M2 6l3 1M22 6l-3 1M4 21h16',
+'orbit':'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M7 9C-8 23 14 21 21 8Q24 1 14 5',
+'feather':'M3 21 14 10M6 18v-6l8-8q7-4 7 4l-3 4h-4l2 2-4 4z',
+'bolt':'M14 2 4 14h7l-1 8 10-13h-7z',
+'moon':'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z'
+} %}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro demo(item) %}
+{% if item.is_demo %}<span class="demo" title="Вымышленные демонстрационные данные">Демо</span>{% endif %}
+{% endmacro %}
+
+{% macro brand() %}
+<a class="brand" href="{{ url_for('web.index') }}">
+  <svg viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#795bfa"/>
+    <path fill="white" d="M9 10h6v2h6v-2h6v2h2v4h2v10h-5v-2h-3v-2H13v2h-3v2H5V16h2v-4h2z"/>
+    <path fill="#694be8" d="M11 14h2v2h2v2h-2v2h-2v-2H9v-2h2zm10 3h3v3h-3zm4-3h3v3h-3z"/>
+  </svg>PublishMatch
+</a>
+{% endmacro %}
+
+{% macro project_cards(items) %}
+<div class="project-grid">
+  {% for p in items %}
+  <a class="panel project interactive" href="{{ url_for('web.detail', section='projects', item_id=p.id) }}">
+    <div class="cover {{ 'garden' if p.genre_id % 2 == 0 else 'islands' }}">
+      <span class="stage">{{ p.stage }}</span>
+    </div>
+    <div class="project-body">
+      <div class="row"><h3>{{ p.title }}</h3>{{ icon('right') }}</div>
+      <div class="meta">
+        <span>{{ icon('tag') }}{{ p.genre }}</span>
+        <span>{{ icon('phone' if p.platform == 'Мобильные устройства' else 'game' if p.platform == 'Консоли' else 'screen') }}{{ p.platform }}</span>
+        {{ demo(p) }}
+      </div>
+    </div>
+  </a>
+  {% else %}
+    <div class="panel empty">Проектов пока нет. Создайте первый проект, чтобы сохранить его характеристики.</div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro logo(p) %}
+<span class="logo tone-{{ (p.id - 1) % 6 }}">
+  {% if p.is_demo and p.id <= 6 %}{{ icon(['beacon','cube','orbit','feather','bolt','moon'][p.id-1]) }}
+  {% else %}{{ p.name[:1]|upper }}{% endif %}
+</span>
+{% endmacro %}
+
+{% macro publisher_cards(items, compact=false) %}
+<div class="publisher-grid {{ 'compact' if compact }}">
+{% for p in items %}
+  <a class="panel publisher interactive" href="{{ url_for('web.detail', section='publishers', item_id=p.id) }}">
+    <div class="identity">
+      {{ logo(p) }}
+      <div class="grow">
+        <h3>{{ p.name }}</h3>
+        {% if compact %}<small>{{ 'Вымышленный издатель' if p.is_demo else p.genres }}</small>
+        {% elif p.is_demo %}<small>Вымышленный издатель</small>{% endif %}
+      </div>
+      {{ icon('right') }}
+    </div>
+    {% if not compact %}
+    <p class="summary">{{ p.description }}</p>
+    <div class="facts">
+      <span>{{ icon('tag') }}{{ p.genres or 'Жанры не указаны' }}</span>
+      <span>{{ icon('screen') }}{{ p.platforms or 'Платформы не указаны' }}</span>
+      <span class="{{ 'positive' if p.provides_funding }}">{{ icon('wallet') }}{{ 'Есть финансирование' if p.provides_funding else 'Без финансирования' }}</span>
+    </div>
+    {% endif %}
+  </a>
+{% else %}
+  <div class="panel empty">Издатели не найдены.</div>
+{% endfor %}
+</div>
+{% endmacro %}

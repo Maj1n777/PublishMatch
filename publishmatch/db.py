@@ -12,6 +12,7 @@ def get_db():
         db = sqlite3.connect(current_app.config["DATABASE"])
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
+        db.create_function("casefold", 1, str.casefold, deterministic=True)
         g.db = db
     return g.db
 

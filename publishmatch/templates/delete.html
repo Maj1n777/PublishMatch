@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Удаление{% endblock %}
+{% block content %}
+<section class="panel block narrow">
+  <h1>{{ 'Удаление недоступно' if blocked else 'Удалить проект?' if project else 'Удалить издателя?' }}</h1>
+  <p class="description">{{ card.title or card.name }}</p>
+  {% if blocked %}
+    <p>У издателя есть связанные предложения. Пока они существуют, удалить издателя нельзя.</p>
+  {% else %}
+    <p>{% if project %}Будут удалены характеристики проекта, веса критериев и связанные предложения ({{ count }}).{% else %}Будут удалены карточка издателя и сведения о его опыте.{% endif %} Отменить удаление нельзя.</p>
+  {% endif %}
+  <form method="post" class="actions">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <a class="btn" href="{{ url_for('web.detail', section=section, item_id=card.id) }}">{{ 'Вернуться к карточке' if blocked else 'Отмена' }}</a>
+    {% if not blocked %}<button class="btn destructive" name="confirm" value="1">Да, удалить</button>{% endif %}
+  </form>
+</section>
+{% endblock %}

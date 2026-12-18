@@ -1,73 +1,30 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PublishMatch — Выбор игрового издателя</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-  <header>
-    <div class="wrap row">
-      <div class="brand">
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#6647de"/>
-          <path fill="white" d="M9 10h6v2h6v-2h6v2h2v4h2v10h-5v-2h-3v-2H13v2h-3v2H5V16h2v-4h2z"/>
-          <path fill="#6647de" d="M11 14h2v2h2v2h-2v2h-2v-2H9v-2h2zm10 3h3v3h-3zm4-3h3v3h-3z"/>
-        </svg>
-        PublishMatch
-      </div>
-      <span class="status">Flask запущен</span>
-    </div>
-  </header>
-  <main class="wrap">
-    <section class="hero">
-      <h1>Выбор игрового<br>издателя</h1>
-      <p>Система поддержки принятия решений для независимых разработчиков игр и небольших студий.</p>
-    </section>
-
-    <section aria-labelledby="database">
-      <div class="row heading">
-        <h2 id="database">База данных</h2>
-        <span class="status">SQLite подключена</span>
-      </div>
-      <dl>
-        <div>
-          <dt>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 6h8q4 0 5 5l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-5 5-5Z"/>
-              <path d="M6 11h4m-2-2v4m7-1h.2M18 10h.2"/>
-            </svg>
-            Игровые проекты
-          </dt>
-          <dd>{{ counts.projects }}</dd>
-        </div>
-        <div>
-          <dt>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 21h20M4 21V4q0-1 1-1h9v18m0-12h6v12M8 7h2m-2 4h2m-2 4h2m7-2h.1M17 17h.1"/>
-            </svg>
-            Издатели
-          </dt>
-          <dd>{{ counts.publishers }}</dd>
-        </div>
-        <div>
-          <dt>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M13 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V9zm0 0v7h7M8 13h8m-8 4h5"/>
-            </svg>
-            Предложения
-          </dt>
-          <dd>{{ counts.offers }}</dd>
-        </div>
-      </dl>
-      <p class="note">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>
-        </svg>
-        Все демонстрационные проекты и издатели вымышлены.
-      </p>
-    </section>
-  </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% from "parts.html" import project_cards, publisher_cards %}
+{% block title %}Обзор{% endblock %}
+{% block content %}
+<div class="row page-head">
+  <h1>Обзор</h1>
+  <a class="btn primary" href="{{ url_for('web.editor', section='projects') }}">{{ icon('plus') }}Новый проект</a>
+</div>
+<dl class="stats">
+  {% for label, value, symbol in [('Игровые проекты',counts.projects,'game'),('Издатели',counts.publishers,'building'),('Предложения',counts.offers,'file')] %}
+  <div class="panel stat">
+    <dt><span class="stat-icon">{{ icon(symbol) }}</span>{{ label }}</dt>
+    <dd>{{ value }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+<section>
+  <div class="row section-head"><h2>Последние проекты</h2>
+    <a class="link" href="{{ url_for('web.projects') }}">Все проекты {{ icon('arrow') }}</a>
+  </div>
+  {{ project_cards(projects) }}
+</section>
+<section>
+  <div class="row section-head"><h2>Издатели</h2>
+    <a class="link" href="{{ url_for('web.publishers') }}">В каталог {{ icon('arrow') }}</a>
+  </div>
+  {{ publisher_cards(publishers, true) }}
+</section>
+<p class="note">{{ icon('info') }}Демонстрационные проекты и издатели вымышлены.</p>
+{% endblock %}

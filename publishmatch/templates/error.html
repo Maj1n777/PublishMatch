@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ code }}{% endblock %}
+{% block content %}
+<section class="panel block narrow">
+  <h1>Ошибка {{ code }}</h1>
+  <p>{{ message }}</p>
+  <a class="link" href="{{ url_for('web.index') }}">{{ icon('back') }}На главную</a>
+</section>
+{% endblock %}
